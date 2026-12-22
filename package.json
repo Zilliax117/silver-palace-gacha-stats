@@ -1,0 +1,10 @@
+{
+  "dependencies": {
+    "@gutenye/ocr-models": "^1.4.2",
+    "fflate": "^0.8.4",
+    "lucide": "^1.95.0",
+    "onnxruntime-web": "^1.17.3",
+    "playwright": "^1.66.1",
+    "xlsx": "^0.18.5"
+  }
+}

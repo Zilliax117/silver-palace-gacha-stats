@@ -1,0 +1,3 @@
+﻿const fs=require('fs'),read=f=>fs.readFileSync(f,'utf8')
+const html=read('index.html').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css').replace(/url\((\w+.webp)\)/g,(_,f)=>'url(data:image/webp;base64,'+fs.readFileSync(f).toString('base64')+')')+'</style>').replace(/<script src="([^"]+)"><\/script>/g,(_,f)=>f==='engine.js'?'<script>'+read(f).replaceAll('<','\\x3c')+'</script>':'<script src="data:text/javascript;charset=utf-8;base64,'+fs.readFileSync(f).toString('base64')+'"></script>').replace('</html>',()=>'<template>'+['lucide-license.txt','xlsx-license.txt','guten-license.txt','ort-license.txt','paddle-license.txt'].map(f=>read(f).replaceAll('<','&lt;')).join('\n')+'</template></html>')
+fs.writeFileSync('白银之城抽卡分析.html',html)

@@ -1,0 +1,39 @@
+﻿const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+const b=await chromium.launch({channel:'msedge'})
+try{
+ const p=await b.newPage({viewport:{width:1440,height:1200}})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.setDefaultTimeout(4000)
+ await p.goto(require('url').pathToFileURL(process.cwd()+'/白银之城抽卡分析.html').href)
+ await p.waitForTimeout(950);await p.screenshot({path:'report-desktop.png'})
+ assert.equal(await p.locator('#wall button').count(),13)
+ assert.equal(await p.locator('#trailTabs button').count(),4)
+ assert.equal(await p.locator('#tabs button').count(),5)
+ assert.equal(await p.locator('#graphs,#trend,#ratio').count(),0)
+ assert.doesNotMatch(await p.innerText('#trailTabs')+await p.innerText('#tabs'),/首演剧目/)
+ assert.equal(await p.locator('#trail .stamp').count(),3)
+ assert.equal(await p.locator('#trail .barText').first().innerText(),'已垫 18 抽')
+ assert.equal(await p.evaluate(()=>names.slice(1).every((_,i)=>drawHistory(demo,i+1).flatMap(g=>g.pulls).length===demo.filter(x=>x.p===i+1).length)),true);assert.equal(await p.locator('#trail .barText').nth(1).innerText(),'61 抽');assert.equal(await p.evaluate(()=>drawHistory([{p:1,r:5},{p:1,r:5}],1).map(g=>g.pulls.length).join()),'0,1,1');await p.click('#combine');assert.equal(await p.locator('#wall button').count(),8)
+ await p.click('#wall button');await p.keyboard.press('Escape')
+ await p.click('#combine');await p.click('.viewTabs button:last-child');await p.click('.viewTabs button:first-child')
+ await p.click('#trailTabs button:nth-child(2)');await p.click('#trail .pullRow:last-child');await p.keyboard.press('Escape')
+ await p.click('#trailTabs button:first-child')
+ for(const width of [320,768,1024,390]){
+   await p.setViewportSize({width,height:1350})
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
+ }
+ await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}))
+ await p.waitForTimeout(750);await p.screenshot({path:'report-mobile.png'})
+ await p.evaluate(()=>apply({records:[{name:'测试',pool:'限时剧目',rarity:5,time:'2026-12-01 12:00:01'},{name:'未知',pool:'限时剧目',rarity:0,time:'2026-12-02 12:00:01'}]}))
+ assert.equal(await p.locator('#trail .stamp').count(),0)
+ assert.equal(await p.locator('#trail .barText').first().innerText(),'待核对')
+ await p.click('#trailTabs button:nth-child(2)');assert.match(await p.innerText('#trail'),/暂无/)
+ await p.evaluate(()=>{source=[{n:'测试',p:5,t:'2026-12-20 00:00:00',r:5}];render()})
+ assert.equal(await p.locator('#trailTabs [aria-pressed=true]').count(),1)
+ assert.equal(await p.locator('#table .entry:not(.columnNames)').count(),1)
+ assert.deepEqual(errors,[]);console.log('Report, portraits, intervals, UP status, filters, missing data and layout OK')
+}finally{await b.close()}
+})()
+

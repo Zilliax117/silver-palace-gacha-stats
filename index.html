@@ -1,0 +1,18 @@
+﻿<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>白银之城 · 抽卡分析</title><link rel="stylesheet" href="style.css">
+<canvas id="sky" aria-hidden="true"></canvas><header><div class="wrap bar"><div class="brand"><svg width="44" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor"><circle cx="24" cy="24" r="16"/><path d="M24 1L30 18L46 24L30 30L24 47L18 30L2 24L18 18Z M10 10L24 17L38 10L31 24L38 38L24 31L10 38L17 24Z"/><path fill="currentColor" d="M24 9L27 21L35 24L27 27L24 39L21 27L13 24L21 21Z"/></svg><div>白银之城<small>SILVER PALACE</small></div></div>
+<nav><b></b><button data-go="home">抽卡总结</button><button data-go="pools">出金记录</button><button data-go="logs">抽卡记录</button></nav>
+<div class="tools"><button onclick="help()" aria-label="使用帮助" title="使用帮助"><i data-lucide="circle-help"></i></button><button onclick="manage()"><i data-lucide="database"></i><span id="vaultLabel">本地数据</span></button></div></div></header>
+<main class="wrap" id="home">
+<section class="hero"><div class="art"></div><div class="identity"><button id="mode" type="button" onclick="accountMenu()" title="切换账号"></button><span id="dates"></span></div><h1 id="luck"></h1><div id="totals"></div><div id="traits"></div><div class="actions"><button class="gold" onclick="startLive()"><i data-lucide="monitor-up"></i>共享游戏窗口</button><button class="outline" onclick="importer()"><i data-lucide="upload"></i>其他导入</button></div><div id="summaryMetrics"></div></section>
+<div class="collectionHead"><div class="viewTabs"><button onclick="recentOnly=false;renderWall()">抽卡总结</button><button onclick="recentOnly=true;renderWall()">近 30 天</button></div><button id="combine" onclick="compact=!compact;renderWall()"></button></div>
+<section class="collection"><div id="wallCaption"></div><div id="wall"></div></section>
+<section id="pools"><div id="pity" aria-label="保底进度"></div><div id="trailTabs"></div><div id="trail"></div><div id="trailNote"></div></section>
+<h2 class="analysisTitle">抽卡统计</h2><div class="scope"><div id="tabs" aria-label="按卡池筛选"></div></div><div id="stats"></div>
+
+<article id="logs"></article></main>
+<footer>白银之城　✦　非官方抽卡分析工具　 ·　数据仅保存在本机浏览器</footer>
+
+<dialog aria-label="抽卡工具"><button class="close" onclick="closeBox()" title="关闭">×</button><div id="body"></div></dialog><div id="toast" role="status"></div>
+<script src="icons.js"></script><script src="sheets.js"></script><input hidden type="file" id="file" accept=".json,.csv,.xlsx,.xls,.txt" onchange="readFile(this.files[0])"><script src="app.js"></script><script src="pages.js"></script><script src="engine.js"></script><script src="reader.js"></script><script src="live.js"></script><script src="archive.js"></script><script src="accounts.js"></script><script src="portraits.js"></script><script src="report.js"></script><script src="pc.js"></script></html>
+
+
