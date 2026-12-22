@@ -26,10 +26,12 @@ function showProgress(){
    return g.length?'<div class="poolProgress"><span>'+n+'</span><progress aria-label="'+n+'" value="'+g.length+'" max="'+g[0].total+'"></progress><span>'+g.length+' / '+g[0].total+' 页</span></div>':''
  }).filter(Boolean).join('')
 }
+// Exact matches only. Selected text can lose its original rarity colour.
+const threeStarMotives=new Set('硬币之谜 醇厚之谜 异类之谜 狂速之谜 守护之谜 挽歌之谜 铅弹之谜 刃风之谜 糊涂之谜 馥郁之谜 螯肢之谜 尖啸之谜 重金之谜 炮声之谜 秘教之谜 断尾之谜 功勋之谜 宝匣之谜'.split(' '))
 function receive(result){
  if(result.error)throw Error('识别组件加载失败，请使用新版 Edge 或 Chrome')
  const m=result.page[0].replace(/\s/g,'').match(/^(\d+)[/／](\d+)$/)
- const p=names.indexOf(result.pool[0].trim())
+ const p=names.indexOf(result.pool[0].replace(/\s/g,''))
  if(!m||p<1||+m[1]<1||+m[2]<+m[1]||+m[2]>2000||result.page[1]<.55)throw Error('页码或卡池不清晰，请停留在完整的记录页')
  const number=+m[1],total=+m[2],id=p+'-'+number
  const list=result.list.map(({n,t,rank,up})=>{
@@ -38,7 +40,9 @@ function receive(result){
    const time=a.replace(/(....)(..)(..)(..)(..)(..)/,'$1-$2-$3 $4:$5:$6')
    const d=new Date(time.replace(' ','T')+'Z')
    if(isNaN(d)||d.toISOString().slice(0,19).replace('T',' ')!==time||+a.slice(0,4)<2025||+a.slice(0,4)>new Date().getFullYear()+1)throw Error('时间识别异常，请保持画面清晰')
-   return {p,n:n[0].trim(),t:time,r:rank||0,up:!!up,upKnown:true}
+   const name=n[0].trim(),clean=name.replace(/\s/g,'')
+   const knownThree=!up&&threeStarMotives.has(clean)&&n[1]>=.75
+   return {p,n:knownThree?clean:name,t:time,r:rank||(knownThree?3:0),up:!!up,upKnown:true}
  })
  if(!list.length||number<total&&list.length!==5)throw Error('未读全当前页，请等待画面稳定')
  if([...batch.values()].some(g=>g.p===p&&g.total!==total))throw Error('页数发生变化，请先核对本批记录')
@@ -124,17 +128,24 @@ async function startLive(){
     if(!s.queue.length){if(s.finishing)endLive();return}
     const job=s.queue.shift()
     s.busy=job
-    s.worker.postMessage(job.frame,[job.frame])
+    s.worker.postMessage({frame:job.frame,retry:job.retry},[job.frame])
   }
   s.worker.onmessage=e=>{
     if(s!==live)return
-    try{receive(e.data)}catch(err){statusLive(err.message)}
+    try{receive(e.data)}catch(err){
+      const job=s.busy
+      if(!job.retry&&!s.finishing&&job.hash===s.sent&&s.prev===job.hash&&!e.data.error){
+        s.retryHash=job.hash
+        s.sent=null
+        statusLive('正在增强文字对比度并重试，请暂时不要翻页')
+      }else statusLive(err.message)
+    }
     s.pending.delete(s.busy.hash)
     s.busy=null
     next()
   }
   s.worker.onerror=()=>{halt();statusLive('本地识别组件无法运行，请更换浏览器或直接粘贴记录')}
-  $('#retry').onclick=()=>{s.sent=null;s.prev=null}
+  $('#retry').onclick=()=>{s.sent=null;s.prev=null;s.retryHash=null}
   s.clock=setInterval(async()=>{
     if(s!==live||s.finishing||s.capturing)return
     if(!extractPanel(s.video,c)){
@@ -146,11 +157,13 @@ async function startLive(){
     const hash=signature(c)
     if(hash!==s.prev){s.prev=hash;return}
     if(hash===s.sent||s.pending.has(hash)||s.queue.length>=30)return
+    const retry=hash===s.retryHash
+    s.retryHash=null
     s.sent=hash;s.pending.add(hash);s.capturing=true
     try{
       const frame=await createImageBitmap(c)
       if(s!==live){frame.close();return}
-      s.queue.push({frame,hash})
+      s.queue.push({frame,hash,retry})
       statusLive('正在识别…'+(s.queue.length>1?' 待处理 '+s.queue.length+' 页':''))
     }finally{s.capturing=false;next()}
   },230)
