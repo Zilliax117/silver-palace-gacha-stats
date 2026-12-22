@@ -10,6 +10,12 @@ try{
  await p.waitForTimeout(950);await p.screenshot({path:'report-desktop.png'})
  assert.equal(await p.locator('#wall button').count(),13)
  assert.equal(await p.locator('#wall img').count(),13)
+ assert.equal(await p.innerText('.collectionHead h2'),'抽卡总结')
+ assert.equal(await p.locator('[data-group=standard] button').count(),3)
+ assert.equal(await p.locator('[data-group=debut] button').count(),1)
+ assert.equal(await p.locator('[data-group=limited] button').count(),9)
+ await p.locator('.collection').screenshot({path:'summary-desktop.png'})
+ await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}))
  assert.equal(await p.evaluate(async()=>{
    const icons=Object.values(motiveIcons)
    await Promise.all(icons.map(async src=>{const img=new Image();img.src=src;await img.decode()}))
@@ -22,7 +28,7 @@ try{
  assert.doesNotMatch(await p.innerText('#trailTabs')+await p.innerText('#tabs'),/首演剧目/)
  assert.equal(await p.locator('#trail .stamp').count(),3)
  assert.equal(await p.locator('#trail .barText').first().innerText(),'已垫 18 抽')
- assert.equal(await p.evaluate(()=>names.slice(1).every((_,i)=>drawHistory(demo,i+1).flatMap(g=>g.pulls).length===demo.filter(x=>x.p===i+1).length)),true);assert.equal(await p.locator('#trail .barText').nth(1).innerText(),'61 抽');assert.equal(await p.evaluate(()=>drawHistory([{p:1,r:5},{p:1,r:5}],1).map(g=>g.pulls.length).join()),'0,1,1');await p.click('#combine');assert.equal(await p.locator('#wall button').count(),9)
+ assert.equal(await p.evaluate(()=>names.slice(1).every((_,i)=>drawHistory(demo,i+1).flatMap(g=>g.pulls).length===demo.filter(x=>x.p===i+1).length)),true);assert.equal(await p.locator('#trail .barText').nth(1).innerText(),'61 抽');assert.equal(await p.evaluate(()=>drawHistory([{p:1,r:5},{p:1,r:5}],1).map(g=>g.pulls.length).join()),'0,1,1');await p.click('#combine');assert.equal(await p.locator('#wall button').count(),10)
  await p.click('#wall button');await p.keyboard.press('Escape')
  await p.click('#combine');await p.click('.viewTabs button:last-child');await p.click('.viewTabs button:first-child')
  await p.click('#trailTabs button:nth-child(2)')
@@ -32,9 +38,14 @@ try{
  for(const width of [320,768,1024,390]){
    await p.setViewportSize({width,height:1350})
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
+   assert(await p.evaluate(()=>all('.signaturePair').every(el=>{
+    const [a,b]=el.querySelectorAll('.pairSlot')
+    return b.getBoundingClientRect().left>=a.getBoundingClientRect().right
+   })))
  }
  await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}))
  await p.waitForTimeout(750);await p.screenshot({path:'report-mobile.png'})
+ await p.locator('.collection').screenshot({path:'summary-mobile.png'})
  await p.evaluate(()=>apply({records:[{name:'测试',pool:'限时剧目',rarity:5,time:'2026-12-01 12:00:01'},{name:'未知',pool:'限时剧目',rarity:0,time:'2026-12-02 12:00:01'}]}))
  assert.equal(await p.locator('#trail .stamp').count(),0)
  assert.equal(await p.locator('#trail .barText').first().innerText(),'待核对')
@@ -54,6 +65,20 @@ try{
    ['74 抽','rgb(245, 193, 43)','rgb(147, 98, 0)'],
    ['75 抽','rgb(239, 98, 101)','rgb(193, 48, 58)']
  ])
+ await p.evaluate(()=>{
+   source=[[2,'石中流火之谜'],[1,'灰姑娘'],[1,'灰姑娘'],[3,'灰姑娘'],[4,'石中流火之谜'],[2,'血洗礼之谜']].map(([p,n],i)=>({p,n,t:i===1||i===2?'2026-10-10 10:00:00':'2026-12-20 10:00:00',r:5,up:p<=2}))
+   compact=true;recentOnly=false;renderWall()
+ })
+ assert.equal(await p.locator('.signaturePair').count(),2)
+ assert.equal(await p.locator('.signaturePair .missingSlot').count(),1)
+ assert.equal(await p.locator('[data-group=standard] button').count(),2)
+ assert.equal(await p.innerText('.signaturePair em'),'×2')
+ await p.click('.signaturePair button')
+ assert.equal(await p.locator('dialog .entry').count(),2)
+ await p.keyboard.press('Escape')
+ await p.click('.viewTabs button:last-child')
+ assert.equal(await p.locator('.signaturePair .missingSlot').count(),2)
+ assert.equal(await p.locator('.signaturePair button').count(),2)
  assert.deepEqual(errors,[]);console.log('Report, portraits, intervals, UP status, filters, missing data and layout OK')
 }finally{await b.close()}
 })()
