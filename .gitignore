@@ -28,3 +28,4 @@ sky.js
 *.xls
 !build-site.cjs
 !online-test.cjs
+!ocr-test.cjs

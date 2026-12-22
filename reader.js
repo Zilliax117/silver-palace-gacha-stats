@@ -33,13 +33,14 @@
     const rank=orange>14&&orange>purple*2?5:purple>14&&purple>orange*2?4:dark>25&&selected<22&&orange+purple<6?3:0
     return {up,rank,width:up?end:280}
   }
-  async function read(x,y,w,h,name=false){
+  async function read(x,y,w,h,name=false,contrast=false){
     const {data}=ctx.getImageData(x,y,w,h)
     let l=w,r=0,u=h,b=0
     const mask=new Uint8ClampedArray(w*h)
     for(let i=0;i<w*h;i++){
       let a=data[i*4],g=data[i*4+1],z=data[i*4+2],v=Math.min(a,g,z)
       if(name&&Math.max(a,g,z)-v>50)v=Math.max(0,v-55)
+      if(contrast)v=Math.max(0,Math.min(255,(v-55)*1.5))
       if(v<131){
         mask[i]=Math.min(255,(148-v)*2.5)
         if(v<112){l=Math.min(l,i%w);r=Math.max(r,i%w);u=Math.min(u,i/w|0);b=Math.max(b,i/w|0)}
@@ -66,14 +67,21 @@
   }
   onmessage=async({data})=>{
     try{
-      ctx.drawImage(data,0,0);data.close()
-      const page=await read(545,453,178,48),pool=await read(612,174,225,39),list=[]
+      const frame=data.frame||data,contrast=!!data.retry
+      ctx.drawImage(frame,0,0);frame.close()
+      const page=await read(545,453,178,48,false,contrast),list=[]
+      let pool=await read(612,174,225,39,false,contrast)
+      const validPool=text=>/^(限时剧目|限时独白|固定剧目|固定独白|首演剧目)$/.test(text.replace(/\s/g,''))
+      for(let i=1;i<5&&!validPool(pool[0]);i++){
+        const candidate=await read(612,Math.round(174+i*48.6),225,39,false,contrast)
+        if(validPool(candidate[0]))pool=candidate
+      }
       for(let i=0;i<5;i++){
         let y=Math.round(174+i*48.6)
         const {up,rank,width}=inspect(y)
-        const n=await read(285,y,width,39,true)
+        const n=await read(285,y,width,39,true,contrast)
         if(!n[0])continue
-        list.push({n,up,rank,t:await read(891,y,275,39)})
+        list.push({n,up,rank,t:await read(891,y,275,39,false,contrast)})
       }
       postMessage({page,pool,list})
     }catch(e){postMessage({error:e.message})}
@@ -94,23 +102,38 @@ function extractPanel(video,canvas){
  g.drawImage(video,0,0,800,small.height)
  const d=g.getImageData(0,0,800,small.height).data
  const light=(x,y)=>{const i=4*(x+y*800);return d[i]>175&&d[i+1]>175&&d[i+2]>170&&Math.abs(d[i]-d[i+2])<26}
- let x=0,r=799
+ // Sample the blank margins outside the table. Text strokes can split the
+ // centre scanline, so validate the vertical extent before choosing a row.
+ const mid=Math.floor(small.height*.53)
+ function span(col){
+   let top=mid,bottom=mid
+   while(top>0&&light(col,top-1))top--
+   while(bottom<small.height-1&&light(col,bottom+1))bottom++
+   return [top,bottom]
+ }
+ let bounds
  for(let y=Math.floor(small.height*.47);y<small.height*.65;y++){
    let a=400,b=400
    while(a>0&&!light(a,y))a--
    while(b<799&&!light(b,y))b++
    while(a>0&&light(a-1,y))a--
    while(b<799&&light(b+1,y))b++
-   if(b-a>255&&a>4&&b<795){x=a;r=b;break}
+   if(b-a<=255)continue
+   const [top,bottom]=span(a+Math.round((b-a)*.035))
+   const ratio=(b-a+1)/(bottom-top+1)
+   if(ratio<2.32||ratio>2.56)continue
+   if(a<=4||b>=795){
+     // An edge-to-edge panel needs the expected dark table header.
+     const header=top+Math.round((bottom-top)*.27)
+     if([.1,.25,.55,.75,.9].some(f=>light(a+Math.round((b-a)*f),header)))continue
+   }
+   bounds=[a,b,top,bottom]
+   break
  }
- if(!x)return false
- const col=x+Math.round((r-x)*.035)
- let top=Math.floor(small.height*.53),bottom=top
- while(top>0&&light(col,top-1))top--
- while(bottom<small.height-1&&light(col,bottom+1))bottom++
- const ratio=(r-x+1)/(bottom-top+1)
- if(ratio<2.32||ratio>2.56)return false
- canvas.width=1268;canvas.height=520
+ if(!bounds)return false
+ const [x,r,top,bottom]=bounds
+ if(canvas.width!==1268)canvas.width=1268
+ if(canvas.height!==520)canvas.height=520
  const ctx=canvas.getContext('2d',{willReadFrequently:true})
  ctx.drawImage(video,x*w/800,top*h/small.height,(r-x+1)*w/800,(bottom-top+1)*h/small.height,0,0,1268,520)
  return true

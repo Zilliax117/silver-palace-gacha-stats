@@ -16,6 +16,8 @@
 
 保底进度按已导入的记录估算。缺页、星级识别错误或未确认的 UP 状态都可能影响结果。
 
+窗口识别时请保留完整表头和页码，尽量取消文字选中，看到「已收录」再翻页。首次读取失败时，停留在同一页会自动增强对比度重试一次。颜色无法判断时，程序会用[动机图鉴](https://silverpalace.life/zh-hans/database/items/motive/)中的 18 个三星名称核对高置信度的识别结果。导入前仍可手动修正。
+
 ## 数据与备份
 
 账号和记录保存在当前浏览器中。切换设备、移动网页或清理浏览器数据之前，请在「本地数据」中为每个账号导出 JSON 备份。请勿将含有 UID 或个人抽卡记录的备份提交到公开仓库。
@@ -33,6 +35,7 @@ node archive-test.cjs
 node file-history-test.cjs
 node report-test.cjs
 node theme-test.cjs
+node ocr-test.cjs
 node pc-test.cjs
 node pages-test.cjs
 ```
