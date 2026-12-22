@@ -65,9 +65,8 @@ h2,h3{margin:0;font-size:18px;letter-spacing:.4px;font-weight:600}
 .collection{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .collectionHead{grid-column:1/-1}
 .viewTabs{padding:3px;background:#eae9f0;gap:2px;border-radius:8px;margin-left:10px}
-.viewTabs button,#combine{font-size:13px;padding:6px 12px;border-radius:6px}
+.viewTabs button{font-size:13px;padding:6px 12px;border-radius:6px}
 .viewTabs [aria-pressed=true]{color:var(--gold);background:#fff;box-shadow:0 1px 5px #231d4417}
-#combine{margin-left:auto;color:var(--gold);padding-right:2px}
 .face{width:54px;aspect-ratio:1;border-radius:10px;background:linear-gradient(145deg,#5a4637,#bf996c);display:grid;place-items:center;overflow:hidden;color:white;box-shadow:inset 0 0 0 1px #ffffff26}
 .face img{width:100%;height:100%;object-fit:cover}
 #pools{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
@@ -286,7 +285,7 @@ h2,h3{font-size:16px}
 .collection,#pools,#records{margin-top:22px}
 .collectionHead{gap:4px}
 .viewTabs{margin-left:4px}
-.viewTabs button,#combine{font-size:12px;padding:7px 8px}
+.viewTabs button{font-size:12px;padding:7px 8px}
 .face{width:40px;border-radius:7px}
 #pity{margin:12px 0;gap:8px}
 .pityCard{padding:11px 10px;gap:7px}
@@ -325,11 +324,11 @@ dialog{padding:20px 14px}
 .pityHead{gap:2px}
 .pityHead small,.pityMain small{font-size:11px}
 .pityFoot{font-size:11px}
-.viewTabs button,#combine{padding:6px}
+.viewTabs button{padding:6px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-.poolReport{min-width:0}
+.poolReport{min-width:0;display:grid;gap:20px}
 @media(min-width:801px){
 #pools:has(.pullRow:nth-child(5)) .pityPanel{position:sticky;top:90px}
 .pityCard[data-state=empty]{gap:4px}
@@ -339,37 +338,30 @@ dialog{padding:20px 14px}
 }
 @media(max-width:800px){
 .poolReport{display:contents}
-.collection{order:1;margin-top:0}
+
 }
 
-#wallCaption,#wall{color:var(--mut);font-size:13px;min-width:0}
+.collection{margin:0;gap:12px}
+.collectionHead{justify-content:space-between}
+#wallCaption{font-size:13px;color:var(--mut)}
 #wallCaption b{color:var(--ink);font-weight:600}
-.poolGroup{border-top:1px solid var(--line);padding:15px 0}
-.poolGroup:last-child{padding-bottom:0}
-.poolGroup h3{font-size:14px;color:var(--ink);margin:0 0 10px}
-.poolGroup h3 small{font-weight:400;color:var(--mut);letter-spacing:0}
-.pairGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:10px}
-.signaturePair{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:12px;background:#f7f6fc;border:1px solid #ebe8f6;padding:14px 0}
-.linkMark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#8b7abc;background:#f7f6fc;line-height:1}
-.pairSlot{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:0 10px}
-.pairSlot:first-child{border-right:1px solid #dcd6ed}
-.wallIcons{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
-.pairSlot .wallIcons{justify-content:center}
-.pairLabel{font-weight:600;color:var(--ink);text-align:center;overflow-wrap:anywhere}
-.pairLabel small{color:var(--gold);margin-right:6px;font-size:11px}
-.missingSlot{display:grid;place-items:center;border-radius:9px;width:48px;height:48px;font-size:11px;border:1px dashed #c4bdd8}
-.absent .pairLabel,.absent small{font-weight:400;color:var(--mut)}
-.pairGrid+.loose{margin-top:12px}
-#wall button{position:relative;padding:0;max-width:100%;overflow-wrap:anywhere;text-align:left}
-#wall .loose button{padding-right:10px;gap:7px}
-#wall .face{width:48px;flex-shrink:0}
-#wall .loose .face{width:38px}
-#wall button:hover .face{outline:2px solid var(--gold);outline-offset:2px}
-#wall em{position:absolute;bottom:-3px;left:27px;font:12px var(--number);background:#302946;color:#fff;padding:2px 4px;border-radius:5px}
-#wall .loose em{left:18px}
+#wall{--tile:48px;--space:9px;min-width:0}
+.poolGroup{display:grid;grid-template-columns:66px minmax(0,1fr);gap:10px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
+.poolGroup:last-child{padding-bottom:2px}
+.poolGroup h3{display:block;font-size:14px;margin:0;letter-spacing:0}
+.poolGroup small{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:2px}
+.wallIcons,.signaturePair{display:flex;align-items:center;gap:var(--space)}
+.wallIcons{flex-wrap:wrap}
+.signaturePair{flex:none;position:relative}
+.signaturePair:after{content:"";position:absolute;inset:-4px;border:1.5px solid #cc922c;border-radius:10px;pointer-events:none}
+#wall button{position:relative;padding:0;flex:none;border-radius:7px}
+#wall .face{width:var(--tile);height:var(--tile);border-radius:7px}
+#wall button:hover .face{filter:brightness(1.1)}
+#wall em{position:absolute;right:0;top:0;min-width:18px;text-align:center;font:600 12px/18px var(--number);background:#161321cc;color:white;padding:0 4px;border-radius:0 7px 0 6px}
 @media(max-width:620px){
- .pairSlot{padding:0 6px}.pairLabel{font-size:12px}.pairLabel small{margin-right:4px}
- #wall .face,.missingSlot{width:40px;height:40px}
- #wall .loose .face{width:33px;height:33px}
- #wall em{left:21px}
+ #wall{--tile:clamp(36px,10vw,44px);--space:8px}
+ .poolGroup{grid-template-columns:48px minmax(0,1fr);gap:6px;padding:11px 0}
+ .poolGroup h3{font-size:13px}
+ .poolGroup small{font-size:11px}
+ #wall em{min-width:16px;font-size:11px;line-height:16px}
 }
