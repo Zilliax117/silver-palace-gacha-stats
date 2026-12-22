@@ -1,0 +1,33 @@
+﻿const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({channel:'msedge'})
+ try{
+ const p=await b.newPage()
+ const errors=[],requests=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.on('response',r=>{requests.push(r.url());if(!r.ok())errors.push(r.status()+' '+r.url())})
+ p.on('requestfailed',r=>errors.push(r.url()+' '+r.failure().errorText))
+ const url='https://zilliax117.github.io/silver-palace-gacha-stats/'
+ const response=await p.goto(url,{timeout:90000})
+ console.log(response.status(),p.url(),errors)
+ assert.equal(response.status(),200)
+ assert.equal(await p.innerText('#mode'),'示例数据')
+ assert.equal(requests.some(x=>x.endsWith('/engine.js')),false)
+ assert.equal(await p.locator('#wall img').count(),13)
+ console.log('Initial render',requests.length,'requests')
+ await p.click('.actions .outline')
+ await p.fill('textarea',JSON.stringify({uid:'1234567890',records:[{name:'灰姑娘',time:'2026-12-20 12:00:00',pool:'限时剧目',rarity:5,up:true}]}))
+ await p.click('dialog .gold')
+ await p.waitForFunction(()=>document.querySelector('#mode').textContent==='1234567890')
+ await p.reload({timeout:90000})
+ assert.equal(await p.innerText('#mode'),'1234567890')
+ assert.equal(await p.locator('#wall img').count(),1)
+ await p.setViewportSize({width:390,height:844})
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390)
+ console.log('Import, reload, mobile width OK')
+ await p.evaluate(async()=>{await loadRecognitionEngine();const worker=makeReader();worker.terminate()})
+ assert.equal(await p.evaluate(()=>typeof runtime),'string')
+ console.log('OCR loaded, errors',errors)
+ assert.deepEqual(errors,[])
+ }finally{await b.close()}
+})()

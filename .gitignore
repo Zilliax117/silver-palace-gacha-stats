@@ -26,3 +26,5 @@ sky.js
 *.csv
 *.xlsx
 *.xls
+!build-site.cjs
+!online-test.cjs

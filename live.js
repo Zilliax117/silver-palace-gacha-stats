@@ -75,6 +75,18 @@ function signature(c){
  }
  return hash
 }
+let engineLoad
+function loadRecognitionEngine(){
+ if(typeof runtime==='string')return Promise.resolve()
+ if(!engineLoad)engineLoad=new Promise((resolve,reject)=>{
+  const script=document.createElement('script')
+  script.src='engine.js'
+  script.onload=()=>typeof runtime==='string'?resolve():reject(Error('识别组件不可用'))
+  script.onerror=()=>reject(Error('下载识别组件失败'))
+  document.head.append(script)
+ }).catch(error=>{engineLoad=null;throw error})
+ return engineLoad
+}
 async function startLive(){
  if(live)return
  if(!navigator.mediaDevices?.getDisplayMedia)return show('<h2>浏览器不支持共享</h2><p>请用新版 Edge 或 Chrome 打开本地 HTML，或通过 HTTPS 访问。</p>')
@@ -94,6 +106,16 @@ async function startLive(){
   s.video.srcObject=stream
   await s.video.play()
   if(s!==live)return
+  if(typeof runtime!=='string'){
+   statusLive('正在加载本地识别组件，首次下载约 29 MB…')
+   try{await loadRecognitionEngine()}catch{
+    if(s!==live)return
+    halt()
+    show('<h2>识别组件加载失败</h2><p>请检查网络后重试，也可以直接粘贴记录或导入文件。</p><div class="row"><button onclick="importer()">其他导入</button><button class="gold" onclick="dialog.close();startLive()">重新共享</button></div>')
+    return
+   }
+   if(s!==live)return
+  }
   s.worker=makeReader()
   const c=$('#panel')
   statusLive('正在定位破幕记录，请不要遮挡窗口')
