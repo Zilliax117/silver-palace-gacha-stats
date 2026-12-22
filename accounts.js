@@ -2,14 +2,14 @@
 const accountsKey='silver-accounts-v1'
 let accounts=[],activeId=''
 const newId=()=>crypto.randomUUID?crypto.randomUUID():'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)
-const autoName=(uid,n)=>uid?'UID · '+uid.slice(-6):'账号 '+n
+const autoName=(uid,n)=>uid?uid:'账号 '+n
 const escapeAttr=v=>escapeHTML(v).replaceAll('"','&quot;')
 function normalizeAccount(a,i){
   if(!a||typeof a!=='object')return null
   const id=typeof a.id==='string'&&a.id?a.id:newId()
   const uid=String(a.uid||'')
   const rows=Array.isArray(a.rows)?a.rows:[]
-  const name=typeof a.name==='string'&&a.name.trim()?a.name.trim().slice(0,24):autoName(uid,i+1)
+  const name=uid&&a.auto!==false?uid:typeof a.name==='string'&&a.name.trim()?a.name.trim().slice(0,24):autoName(uid,i+1)
   return {id,name,auto:a.auto!==false,uid,rows,rev:a.rev||null,updatedAt:+a.updatedAt||0}
 }
 function readStore(){
@@ -63,7 +63,7 @@ function loadAccounts(){
 function accountMenu(){
   const rows=accounts.length?accounts.map(a=>{
     const current=a.id===activeId
-    return '<div class="accountRow'+(current?' active':'')+'"><div class="accountInfo"><b>'+escapeHTML(a.name)+'</b><small>'+(a.uid?'UID 尾号 '+escapeHTML(a.uid.slice(-6))+' · ':'')+a.rows.length+' 抽'+(current?' · 当前':'')+'</small></div><div class="accountActions">'+(current?'':'<button onclick="switchAccount(\''+a.id+'\')">切换</button>')+'<button onclick="renameAccount(\''+a.id+'\')">改名</button><button onclick="removeAccount(\''+a.id+'\')">删除</button></div></div>'
+    return '<div class="accountRow'+(current?' active':'')+'"><div class="accountInfo"><b>'+escapeHTML(a.name)+'</b><small>'+(a.uid&&!a.auto?'UID 尾号 '+escapeHTML(a.uid.slice(-6))+' · ':'')+a.rows.length+' 抽'+(current?' · 当前':'')+'</small></div><div class="accountActions">'+(current?'':'<button onclick="switchAccount(\''+a.id+'\')">切换</button>')+'<button onclick="renameAccount(\''+a.id+'\')">改名</button><button onclick="removeAccount(\''+a.id+'\')">删除</button></div></div>'
   }).join(''):'<p class="empty">还没有账号。导入记录后会自动创建，也可以先新建账号再导入。</p>'
   show('<h2>切换账号</h2><p>每个账号独立保存抽卡记录、UID 和历史版本，切换时不会混合数据。</p><div id="accountRows">'+rows+'</div><div class="row" style="margin-top:18px"><button class="gold" onclick="newAccount()">新建账号</button>'+(activeAccount()?'<button class="outline" onclick="manage()">备份与本地数据</button>':'')+'</div>')
 }

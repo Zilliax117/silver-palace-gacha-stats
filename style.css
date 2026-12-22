@@ -73,6 +73,9 @@ select,input{border-color:#384052}
 #logs .row{gap:12px}
 #table .row{padding-top:14px;color:var(--mut)}
 .entry span{overflow-wrap:anywhere}
+.entryIcon{width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-right:6px;border-radius:4px;background:#ffffff0d}
+@media(max-width:600px){.entryIcon{display:block;margin:0 0 3px}}
+#mode{max-width:100%;overflow-wrap:anywhere}
 #logs .entry:not(.columnNames):hover{background:#ffffff06}
 dialog{max-height:92dvh;scrollbar-color:#525c72 #171c2b}
 dialog h2{font:600 21px "Microsoft Yahei",sans-serif;letter-spacing:.5px}

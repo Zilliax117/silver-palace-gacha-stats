@@ -30,4 +30,6 @@ node pc-test.cjs
 node pages-test.cjs
 ```
 
+独白动机图标来自 [SilverPalace.life 动机图鉴](https://silverpalace.life/zh-hans/database/items/motive/)，游戏图片 © Elementa / Silver Studio。默认账号名显示完整 UID，分享截图前可在账号菜单中改名。
+
 第三方组件的许可说明见仓库内的 `*-license.txt` 文件。游戏名称、角色与相关美术素材归各自权利人所有。

@@ -44,8 +44,17 @@ function renderPity(){
     return '<button class="pityCard" data-pool="'+p+'" data-state="'+info.state+'" aria-pressed="'+active+'" aria-label="'+label+'" onclick="trailPool='+p+';renderTrail()"><span class="pityHead"><b>'+names[p]+'</b><small>'+info.limit+' 抽保底</small></span><span class="pityMain'+cls+'">'+main+'</span><span class="pityBar'+(info.state==='unknown'?' uncertain':'')+'"><i style="width:'+pct+'%"></i></span><span class="pityFoot">'+foot+'</span></button>'
   }).join('')
 }
-function face(n){
- const src=Object.hasOwn(faces,n)&&portraits[faces[n]]
+function iconSource({n,p}){
+ if(Object.hasOwn(motiveIcons,n))return motiveIcons[n]
+ if(p===2||p===4)return motiveIcons['未明的动机']
+ return Object.hasOwn(faces,n)&&portraits[faces[n]]
+}
+function entryIcon(x){
+ const src=iconSource(x)
+ return src?'<img class="entryIcon" alt="" loading="lazy" src="'+src+'">':''
+}
+function face(x){
+ const n=x.n,src=iconSource(x)
  return '<span class="face">'+(src?'<img alt="" src="'+src+'">':escapeHTML(n.slice(0,2)))+'</span>'
 }
 function drawHistory(data,p){
@@ -98,10 +107,17 @@ function wallList(){
 }
 function renderWall(){
  const list=wallList(),map=new Map()
- list.forEach(x=>map.set(x.n,(map.get(x.n)||0)+1))
+ for(const x of list){
+   if(!map.has(x.n))map.set(x.n,{item:x,count:0})
+   map.get(x.n).count++
+ }
  const chars=list.filter(x=>[1,3,5].includes(x.p)).length
  $('#wallCaption').innerHTML='共获得五星角色 <b>'+chars+'</b> 个，五星动机 <b>'+(list.length-chars)+'</b> 个'
- $('#wall').innerHTML=(compact?[...map.keys()]:list.map(x=>x.n)).map((n,i)=>'<button title="'+escapeHTML(n).replaceAll('"','&quot;')+'" onclick="wallInfo('+i+')">'+face(n)+(compact&&map.get(n)>1?'<em>×'+map.get(n)+'</em>':'')+'</button>').join('')||'<small>这段时间没有已确认的五星记录</small>'
+ const visible=compact?[...map.values()].map(group=>group.item):list
+ $('#wall').innerHTML=visible.map((x,i)=>{
+   const count=map.get(x.n).count
+   return '<button title="'+escapeAttr(x.n)+'" onclick="wallInfo('+i+')">'+face(x)+(compact&&count>1?'<em>×'+count+'</em>':'')+'</button>'
+ }).join('')||'<small>这段时间没有已确认的五星记录</small>'
  all('.viewTabs button').forEach((el,i)=>el.setAttribute('aria-pressed',i===Number(recentOnly)))
  $('#combine').textContent=compact?'逐抽显示':'合并同名'
 }
@@ -119,7 +135,7 @@ function wallInfo(i){
     const n=pulls.length,uncertain=pulls.some(x=>!x.r),stamp=item&&trailPool<=2&&item.upKnown&&!item.up
     const label=uncertain?'待核对':(item?'':'已垫 ')+n+' 抽'
     const cls=uncertain?'uncertain':n<40?'short':n<75?'medium':'long'
-    return '<button class="pullRow" onclick="intervalInfo('+i+')">'+(item?face(item.n):'<span class="face pending">?</span>')+'<span class="runner"><span class="meter '+cls+'" style="width:'+100*n/barMax+'%"></span><span class="barText">'+label+'</span></span><span class="reward">'+(item?escapeHTML(item.n):'当前垫抽')+'</span><span>'+(stamp?'<span class="stamp">歪</span>':item?.up?'<span class="upTag">UP</span>':'')+'</span></button>'
+    return '<button class="pullRow" onclick="intervalInfo('+i+')">'+(item?face(item):'<span class="face pending">?</span>')+'<span class="runner"><span class="meter '+cls+'" style="width:'+100*n/barMax+'%"></span><span class="barText">'+label+'</span></span><span class="reward">'+(item?escapeHTML(item.n):'当前垫抽')+'</span><span>'+(stamp?'<span class="stamp">歪</span>':item?.up?'<span class="upTag">UP</span>':'')+'</span></button>'
  }).join(''):'<p class="empty">该卡池暂无记录</p>'
  $('#trailNote').textContent=total?'共 '+total+' 抽 · 由新到旧 · 按已导入记录计算，缺页会影响结果':''
  const tab=$('#trailTabs [aria-pressed=true]')

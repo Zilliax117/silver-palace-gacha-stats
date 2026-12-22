@@ -4,16 +4,17 @@ const demo=[]
 ;[10,20,0,10,30,20,40,10,0,20,10,30,0,20,10,20,10,40,20,30,60,20,10,40,30,70,40,20,50,30].forEach((n,i)=>{
 for(let j=0;j<n;j++){
 let k=demo.length,p=k<50?5:k<120?4:k<220?3:k<300?2:1
-const hits={38:'汀思黎',100:'动机卡',137:'库拉蒂',198:'摩戈',277:'动机卡',319:'雷可司',399:'灰姑娘',434:'红蔷薇',510:'馨西亚二世',527:'灰姑娘',604:'库拉蒂',640:'灰姑娘',701:'灰姑娘'}
+const hits={38:'汀思黎',100:'镜中你我之谜',137:'库拉蒂',198:'摩戈',277:'灰姑娘之谜',319:'雷可司',399:'灰姑娘',434:'红蔷薇',510:'馨西亚二世',527:'灰姑娘',604:'库拉蒂',640:'灰姑娘',701:'灰姑娘'}
 const r=hits[k]?5:k%9===0?4:3
-demo.unshift({p,r,up:[277,399,434,527,640,701].includes(k),upKnown:true,t:new Date(Date.UTC(2026,10,23+i,18,Math.floor(j/10),j%10)).toISOString().slice(0,19).replace('T',' '),n:hits[k]||(r===4?'法索':'破幕道具')})
+const reward=p===2||p===4?(r===4?'求知欲之谜':'硬币之谜'):(r===4?'法索':'破幕道具')
+demo.unshift({p,r,up:[277,399,434,527,640,701].includes(k),upKnown:true,t:new Date(Date.UTC(2026,10,23+i,18,Math.floor(j/10),j%10)).toISOString().slice(0,19).replace('T',' '),n:hits[k]||reward})
 }})
 function render(){
 let data=source||demo
 rows=data.filter(x=>!pool||x.p===pool)
 const acc=activeAccount()
-$('#mode').textContent=source?(acc?acc.name:(uid?'UID · '+uid.slice(-6):'本地数据')):'示例数据'
-$('#mode').title=acc?'当前账号：'+acc.name+(acc.uid?' · UID 尾号 '+acc.uid.slice(-6):'')+'。点击切换账号':'示例数据 · 点击切换或新建账号'
+$('#mode').textContent=source?(acc?acc.name:(uid||'本地数据')):'示例数据'
+$('#mode').title=acc?'当前账号：'+acc.name+(acc.uid&&!acc.auto?' · UID 尾号 '+acc.uid.slice(-6):'')+'。点击切换账号':'示例数据 · 点击切换或新建账号'
 $('#dates').innerHTML=I('calendar-days')+(data.length?[...new Set([data.at(-1).t.slice(0,10),data[0].t.slice(0,10)])].join(' — ').replaceAll('-','.'):'暂无记录')
 $('#tabs').innerHTML=names.slice(0,5).map((n,i)=>'<button aria-pressed="'+(pool===i)+'" class="'+(pool===i?'active':'')+'" onclick="selectPool('+i+')">'+I(['layers','sparkles','swords','user-round','shield','gem'][i])+n+'</button>').join('')
 let five=count(5),four=count(4)
@@ -28,7 +29,7 @@ function logs(){
 $('#logs').innerHTML='<div class="row"><h3>'+I('scroll-text')+'抽卡记录</h3><input aria-label="搜索名称" placeholder="搜索名称" oninput="query=this.value;page=0;table()"><select aria-label="筛选星级" onchange="rank=+this.value;page=0;table()">'+[0,5,4,3,-1].map(r=>'<option value="'+r+'" '+(r===rank?'selected':'')+'>'+(r===-1?'未知':r?r+' 星':'全部星级')+'</option>').join('')+'</select></div><div id="table"></div>'
 $('#logs input').value=query;table()
 }
-function entries(list){return list.map(x=>'<div class="entry"><span>'+escapeHTML(x.n)+(x.up?' <small class=upTag>UP</small>':'')+'</span><span style="color:'+(colors[({5:1,4:2,3:0})[x.r]]||'#aeb6ca')+'">'+(x.r?'★'.repeat(x.r):'未知')+'</span><span>'+names[x.p]+'</span><span>'+x.t+'</span></div>').join('')||'<p>暂无匹配记录</p>'}
+function entries(list){return list.map(x=>'<div class="entry"><span>'+entryIcon(x)+escapeHTML(x.n)+(x.up?' <small class=upTag>UP</small>':'')+'</span><span style="color:'+(colors[({5:1,4:2,3:0})[x.r]]||'#aeb6ca')+'">'+(x.r?'★'.repeat(x.r):'未知')+'</span><span>'+names[x.p]+'</span><span>'+x.t+'</span></div>').join('')||'<p>暂无匹配记录</p>'}
 function table(){
 let list=rows.filter(x=>(!rank||rank===(x.r||-1))&&x.n.includes(query))
  $('#table').innerHTML='<div class="entry columnNames"><span>名称</span><span>星级</span><span>卡池</span><span>破幕时间</span></div>'+entries(list.slice(page*10,page*10+10))+'<div class="row"><button '+(!page?'disabled':'')+' onclick="page--;table();document.getElementById(&quot;logs&quot;).scrollIntoView()">上一页</button>共 '+list.length+' 条　'+(page+1)+' / '+Math.max(1,Math.ceil(list.length/10))+'<button '+((page+1)*10>=list.length?'disabled':'')+' onclick="page++;table();document.getElementById(&quot;logs&quot;).scrollIntoView()">下一页</button></div>'

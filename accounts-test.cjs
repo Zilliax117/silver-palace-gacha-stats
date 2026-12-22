@@ -36,7 +36,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    if(source||uid||versions.length)throw Error('new account')
    const second=activeId
    const records=[{name:'灰姑娘',time:'2026-12-21 10:00:00',pool:'限时剧目',rarity:5,upKnown:true,up:false}]
-   apply({uid:'222',records})
+   apply({uid:'1234567222',records})
+   if(activeAccount().name!==uid||$('#mode').textContent!==uid)throw Error('full UID')
+   if(normalizeAccount({uid,name:'UID · 567222',auto:true},0).name!==uid)throw Error('old short UID')
    await archiveQueue
    if(pityInfo(1,source).remaining!==99)throw Error('miss')
    let blocked=false
@@ -49,15 +51,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    return [first,second]
   })
   await p.reload()
-  assert.deepEqual(await p.evaluate(async()=>{await archiveQueue;return [activeAccount().name,uid,versions.map(x=>x.uid)]}),['副号','222',['222']])
+  assert.deepEqual(await p.evaluate(async()=>{await archiveQueue;return [activeAccount().name,uid,versions.map(x=>x.uid)]}),['副号','1234567222',['1234567222']])
   assert.deepEqual(await p.evaluate(async id=>{await switchAccount(id);await archiveQueue;return [uid,versions.map(x=>x.uid),pityInfo(1,source).used]},ids[0]),['111',['111'],0])
-  assert.deepEqual(await p.evaluate(async id=>{await removeAccount(id);return [uid,accounts.length,!!await archiveStore(historyKey(id))]},ids[0]),['222',1,false])
+  assert.deepEqual(await p.evaluate(async id=>{await removeAccount(id);return [uid,accounts.length,!!await archiveStore(historyKey(id))]},ids[0]),['1234567222',1,false])
   await p.evaluate(async()=>{
    await archiveStore('history',versions)
    localStorage.removeItem(accountsKey)
   })
   await p.reload()
-  assert.deepEqual(await p.evaluate(async()=>{await archiveQueue;return [!!source,versions[0]?.uid,!!activeId]}),[false,'222',true])
+  assert.deepEqual(await p.evaluate(async()=>{await archiveQueue;return [!!source,versions[0]?.uid,!!activeId]}),[false,'1234567222',true])
   await p.evaluate(async()=>{
    localStorage.removeItem(accountsKey)
    let blocked=false
