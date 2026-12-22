@@ -116,25 +116,67 @@ function wallList(){
  const start=Date.parse(data[0].t.slice(0,10))-29*86400000
  return data.filter(x=>x.r===5&&(!recentOnly||Date.parse(x.t.slice(0,10))>=start))
 }
+// Match by pool and signature name, never by the proximity of two pulls.
+const signaturePairs=[
+ ['灰姑娘','石中流火之谜'],
+ ['红蔷薇','血洗礼之谜']
+]
+const summaryPools=[
+ {key:'limited',title:'限时池',pools:[1,2]},
+ {key:'standard',title:'常驻池',pools:[3,4]},
+ {key:'debut',title:'首演池',pools:[5]}
+]
+let wallDetails=[]
 function renderWall(){
- const list=wallList(),map=new Map()
- for(const x of list){
-   if(!map.has(x.n))map.set(x.n,{item:x,count:0})
-   map.get(x.n).count++
- }
+ const list=wallList()
+ wallDetails=[]
  const chars=list.filter(x=>[1,3,5].includes(x.p)).length
- $('#wallCaption').innerHTML='角色 <b>'+chars+'</b>　动机 <b>'+(list.length-chars)+'</b>'
- const visible=compact?[...map.values()].map(group=>group.item):list
- $('#wall').innerHTML=visible.map((x,i)=>{
-   const count=map.get(x.n).count
-   return '<button title="'+escapeAttr(x.n)+'" onclick="wallInfo('+i+')">'+face(x)+(visible.length<=3?'<span>'+escapeHTML(x.n)+'</span>':'')+(compact&&count>1?'<em>×'+count+'</em>':'')+'</button>'
- }).join('')||'<small>这段时间没有已确认的五星记录</small>'
+ $('#wallCaption').innerHTML='五星角色 <b>'+chars+'</b>　五星动机 <b>'+(list.length-chars)+'</b>'
+ function itemButton(rows,withName){
+   const x=rows[0],i=wallDetails.push(rows)-1
+   const label=x.n+' · '+names[x.p]+(rows.length>1?' ×'+rows.length:'')
+   return '<button title="'+escapeAttr(label)+'" aria-label="'+escapeAttr(label)+'" onclick="wallInfo('+i+')">'+face(x)+(withName?'<span>'+escapeHTML(x.n)+'</span>':'')+(rows.length>1?'<em>×'+rows.length+'</em>':'')+'</button>'
+ }
+ function iconsFor(items,withName){
+   if(!compact)return items.map(x=>itemButton([x],withName)).join('')
+   const groups=new Map()
+   for(const x of items){
+     const key=JSON.stringify([x.p,x.n])
+     if(!groups.has(key))groups.set(key,[])
+     groups.get(key).push(x)
+   }
+   return [...groups.values()].map(rows=>itemButton(rows,withName)).join('')
+ }
+ function slot(rows,name,kind){
+   return '<div class="pairSlot'+(rows.length?'':' absent')+'"><div class="wallIcons">'+
+    (rows.length?iconsFor(rows,false):'<span class="missingSlot">无记录</span>')+
+    '</div><div class="pairLabel"><small>'+kind+'</small>'+escapeHTML(name)+'</div></div>'
+ }
+ function section({key,title,pools}){
+   const items=list.filter(x=>pools.includes(x.p))
+   if(!items.length&&key==='debut')return ''
+   const pairs=new Map(),others=[]
+   for(const x of items){
+     const match=key==='limited'&&(x.up||!x.upKnown)&&signaturePairs.find(pair=>pair[x.p-1]===x.n)
+     if(!match){others.push(x);continue}
+     if(!pairs.has(match))pairs.set(match,[[],[]])
+     pairs.get(match)[x.p-1].push(x)
+   }
+   const linked=[...pairs].map(([[hero,weapon],[left,right]])=>
+    '<div class="signaturePair">'+slot(left,hero,'UP')+'<span class="linkMark" aria-hidden="true">◇</span>'+slot(right,weapon,'专武')+'</div>').join('')
+   return '<section class="poolGroup" data-group="'+key+'"><h3>'+title+'<small>'+items.length+' 个五星</small></h3>'+
+    (linked?'<div class="pairGrid">'+linked+'</div>':'')+
+    (others.length?'<div class="wallIcons loose">'+iconsFor(others,true)+'</div>':'')+
+    (items.length?'':'<small>暂无五星记录</small>')+'</section>'
+ }
+ $('#wall').innerHTML=list.length?summaryPools.map(section).join(''):'<small>这段时间没有已确认的五星记录</small>'
  all('.viewTabs button').forEach((el,i)=>el.setAttribute('aria-pressed',i===Number(recentOnly)))
  $('#combine').textContent=compact?'逐抽显示':'合并同名'
+ $('#combine').setAttribute('aria-pressed',String(compact))
 }
 function wallInfo(i){
- const list=wallList(),name=compact?[...new Set(list.map(x=>x.n))][i]:list[i].n
- show('<h2>'+escapeHTML(name)+'</h2>'+entries(list.filter(x=>x.n===name)))
+ const rows=wallDetails[i]
+ if(rows?.length)show('<h2>'+escapeHTML(rows[0].n)+'</h2>'+entries(rows))
 }
  function renderTrail(){
  const list=drawHistory(source||demo,trailPool)
