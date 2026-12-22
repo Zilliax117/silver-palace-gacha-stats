@@ -26,6 +26,7 @@ node accounts-test.cjs
 node archive-test.cjs
 node file-history-test.cjs
 node report-test.cjs
+node theme-test.cjs
 node pc-test.cjs
 node pages-test.cjs
 ```

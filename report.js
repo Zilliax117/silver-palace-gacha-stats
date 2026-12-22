@@ -112,11 +112,11 @@ function renderWall(){
    map.get(x.n).count++
  }
  const chars=list.filter(x=>[1,3,5].includes(x.p)).length
- $('#wallCaption').innerHTML='共获得五星角色 <b>'+chars+'</b> 个，五星动机 <b>'+(list.length-chars)+'</b> 个'
+ $('#wallCaption').innerHTML='角色 <b>'+chars+'</b>　动机 <b>'+(list.length-chars)+'</b>'
  const visible=compact?[...map.values()].map(group=>group.item):list
  $('#wall').innerHTML=visible.map((x,i)=>{
    const count=map.get(x.n).count
-   return '<button title="'+escapeAttr(x.n)+'" onclick="wallInfo('+i+')">'+face(x)+(compact&&count>1?'<em>×'+count+'</em>':'')+'</button>'
+   return '<button title="'+escapeAttr(x.n)+'" onclick="wallInfo('+i+')">'+face(x)+(visible.length<=3?'<span>'+escapeHTML(x.n)+'</span>':'')+(compact&&count>1?'<em>×'+count+'</em>':'')+'</button>'
  }).join('')||'<small>这段时间没有已确认的五星记录</small>'
  all('.viewTabs button').forEach((el,i)=>el.setAttribute('aria-pressed',i===Number(recentOnly)))
  $('#combine').textContent=compact?'逐抽显示':'合并同名'
@@ -135,7 +135,7 @@ function wallInfo(i){
     const n=pulls.length,uncertain=pulls.some(x=>!x.r),stamp=item&&trailPool<=2&&item.upKnown&&!item.up
     const label=uncertain?'待核对':(item?'':'已垫 ')+n+' 抽'
     const cls=uncertain?'uncertain':n<40?'short':n<75?'medium':'long'
-    return '<button class="pullRow" onclick="intervalInfo('+i+')">'+(item?face(item):'<span class="face pending">?</span>')+'<span class="runner"><span class="meter '+cls+'" style="width:'+100*n/barMax+'%"></span><span class="barText">'+label+'</span></span><span class="reward">'+(item?escapeHTML(item.n):'当前垫抽')+'</span><span>'+(stamp?'<span class="stamp">歪</span>':item?.up?'<span class="upTag">UP</span>':'')+'</span></button>'
+    return '<button class="pullRow" aria-label="'+escapeAttr((item?.n||'当前垫抽')+'，'+label+(stamp?'，歪':item?.up?'，UP':''))+'" onclick="intervalInfo('+i+')">'+(item?face(item):'<span class="face pending">?</span>')+'<span class="runner"><span class="meter '+cls+'" style="width:'+100*n/barMax+'%"></span><span class="barText">'+label+'</span></span><span class="reward">'+(item?escapeHTML(item.n):'当前垫抽')+'</span><span>'+(stamp?'<span class="stamp">歪</span>':item?.up?'<span class="upTag">UP</span>':'')+'</span></button>'
  }).join(''):'<p class="empty">该卡池暂无记录</p>'
  $('#trailNote').textContent=total?'共 '+total+' 抽 · 由新到旧 · 按已导入记录计算，缺页会影响结果':''
  const tab=$('#trailTabs [aria-pressed=true]')
@@ -147,29 +147,3 @@ function wallInfo(i){
  const pity=p&&p.state==='ok'?(p.kind==='up'?'当前限定保底按最近一次 UP 起算：已垫 ':'当前五星保底按最近一次五星起算：已垫 ')+p.used+' 抽，距离 '+p.limit+' 抽保底还剩 '+p.remaining+' 抽。':''
  show('<h2>'+escapeHTML(g.item?.n||'当前垫抽')+'</h2><p>'+names[trailPool]+' · 记录内 '+g.pulls.length+' 抽'+(g.oldest?'，从最早已导入的一抽算起':'')+'。按相邻五星划分，与保底进度可能不同。'+pity+'同秒抽取沿用导入顺序。</p>'+entries(g.pulls))
 }
-function paintSky(){
- const c=$('#sky'),g=c.getContext('2d')
- c.width=innerWidth;c.height=innerHeight
- let seed=27
- const rnd=()=>((seed=(seed*16807)%2147483647)/2147483647)
- for(let i=0;i<c.width*c.height/2700;i++){
-   const x=c.width*rnd(),y=c.height*rnd(),r=rnd()
-   g.fillStyle='rgba(208,226,255,'+(.12+r*.55)+')'
-   g.beginPath();g.arc(x,y,r*.95,0,2*Math.PI);g.fill()
-   if(r>.96){
-     const a=g.createRadialGradient(x,y,0,x,y,13)
-     a.addColorStop(0,'#fff');a.addColorStop(.15,'#89baff9c');a.addColorStop(1,'#6691ff00')
-     g.fillStyle=a;g.fillRect(x-13,y-13,26,26)
-   }
- }
- for(let i=0;i<6;i++){
-   const x=c.width*rnd(),y=c.height*rnd()
-   const a=g.createLinearGradient(x,y,x+104,y-104)
-   a.addColorStop(0,'#bde5ffad');a.addColorStop(1,'#949cff00')
-   g.strokeStyle=a;g.beginPath();g.moveTo(x,y);g.lineTo(x+104,y-104);g.stroke()
- }
-}
-paintSky();addEventListener('resize',paintSky)
-
-
-

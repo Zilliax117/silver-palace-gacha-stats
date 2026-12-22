@@ -44,7 +44,7 @@ function notice(msg,canUndo=false){
 }
 function importer(){
   if(batch.size)return review()
-  show('<h2>导入破幕记录</h2><p>在这里按 <kbd>Ctrl</kbd> + <kbd>V</kbd> 粘贴游戏里全选复制的破幕记录（含页码）或同步码，或直接拖入记录文件。重复导入只补充新增记录。</p><button id="drop" onclick="choose()">'+I('file-up')+'选择 JSON、CSV 或 Excel 文件</button><textarea rows="3" placeholder="粘贴游戏记录、SPT1 同步码、JSON 或带表头的表格"></textarea><p id="error" role="alert"></p><div class="row"><button onclick="template()">下载表格模板</button><button class="gold" onclick="parseText(box.querySelector(&quot;textarea&quot;).value)">导入记录</button></div>')
+  show('<h2>导入破幕记录</h2><p>在这里按 <kbd>Ctrl</kbd> + <kbd>V</kbd> 粘贴游戏里全选复制的破幕记录（含页码）或同步码，或直接拖入记录文件。重复导入只补充新增记录。</p><button id="drop" onclick="choose()">'+I('file-up')+'选择 JSON、CSV 或 Excel 文件</button><textarea aria-label="破幕记录或同步码" rows="3" placeholder="粘贴游戏记录、SPT1 同步码、JSON 或带表头的表格"></textarea><p id="error" role="alert"></p><div class="row"><button onclick="template()">下载表格模板</button><button class="gold" onclick="parseText(box.querySelector(&quot;textarea&quot;).value)">导入记录</button></div>')
   $('#body textarea').focus()
 }
 function choose(){ $('#file').value='';$('#file').click() }

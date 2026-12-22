@@ -1,5 +1,5 @@
 ﻿const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],I=n=>'<i data-lucide="'+n+'"></i>',icons=()=>lucide.createIcons(),dialog=$('dialog'),box=$('#body'),names=['全部卡池','限时剧目','限时独白','固定剧目','固定独白','首演剧目'],ids=[0,2001,3001,1001,1002,4001],colors=['#93b6ff','#edcb8b','#c4a0fc','#80dbcc'],key='silver-v1',escapeHTML=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-let pool=0,slide=0,page=0,rank=0,query='',source,rows,origin,active=0
+let pool=0,page=0,rank=0,query='',source,rows,origin
 const demo=[]
 ;[10,20,0,10,30,20,40,10,0,20,10,30,0,20,10,20,10,40,20,30,60,20,10,40,30,70,40,20,50,30].forEach((n,i)=>{
 for(let j=0;j<n;j++){
@@ -19,12 +19,10 @@ $('#dates').innerHTML=I('calendar-days')+(data.length?[...new Set([data.at(-1).t
 $('#tabs').innerHTML=names.slice(0,5).map((n,i)=>'<button aria-pressed="'+(pool===i)+'" class="'+(pool===i?'active':'')+'" onclick="selectPool('+i+')">'+I(['layers','sparkles','swords','user-round','shield','gem'][i])+n+'</button>').join('')
 let five=count(5),four=count(4)
 $('#stats').innerHTML=['总抽数','五星数量','四星数量','五星平均抽数'].map((n,i)=>'<article tabindex="0" role="button" class="stat" style="--c:'+colors[i]+'" onclick="details('+i+',this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click()}"><div class="medal">'+I(['tickets','star','gem','chart-no-axes-combined'][i])+'</div><div><div class="label">'+n+'</div><strong>'+[rows.length,count(0)?'≥ '+five:five,count(0)?'≥ '+four:four,!count(0)&&five?(rows.length/five).toFixed(1):'—'][i]+' <small>'+['抽','个','个','抽'][i]+'</small></strong></div></article>').join('')
-report(data);logs();icons();const tab=$('#tabs .active');$('#tabs').scrollLeft=tab.offsetLeft-($('#tabs').clientWidth-tab.offsetWidth)/2
-all('.stat,#pools,#logs').forEach((a,i)=>{a.style.animationDelay=i%4*65+'ms';observer.observe(a)})
+report(data);logs();icons();highlight();const tab=$('#tabs .active');$('#tabs').scrollLeft=tab.offsetLeft-($('#tabs').clientWidth-tab.offsetWidth)/2
 }
-const observer=new IntersectionObserver(list=>list.forEach(e=>{if(e.isIntersecting){e.target.classList.add('enter');observer.unobserve(e.target)}}))
 function count(r){return rows.filter(x=>x.r===r).length}
-function selectPool(i){pool=i;slide=Math.max(0,i-1);page=rank=0;query='';render()}
+function selectPool(i){pool=i;page=rank=0;query='';render()}
 function logs(){
 $('#logs').innerHTML='<div class="row"><h3>'+I('scroll-text')+'抽卡记录</h3><input aria-label="搜索名称" placeholder="搜索名称" oninput="query=this.value;page=0;table()"><select aria-label="筛选星级" onchange="rank=+this.value;page=0;table()">'+[0,5,4,3,-1].map(r=>'<option value="'+r+'" '+(r===rank?'selected':'')+'>'+(r===-1?'未知':r?r+' 星':'全部星级')+'</option>').join('')+'</select></div><div id="table"></div>'
 $('#logs input').value=query;table()
@@ -36,39 +34,28 @@ let list=rows.filter(x=>(!rank||rank===(x.r||-1))&&x.n.includes(query))
 }
 function go(id){$('#'+id).scrollIntoView()}
 function highlight(){
-let i=['home','pools','logs'].filter(id=>$('#'+id).getBoundingClientRect().top<innerHeight*.42).length-1
-if(active!==Math.max(0,i)) $('nav b').animate([{scale:'1'},{scale:'1.42 .86',borderRadius:'30px',offset:.32},{scale:'.94 1.08',offset:.75},{scale:'1'}],475);active=Math.max(0,i)
-let b=all('nav button')[active]
-$('nav b').style.left=b.offsetLeft+'px'
-all('[data-go]').forEach(a=>a.classList.toggle('active',a.dataset.go===b.dataset.go))
+ const links=all('nav button')
+ const current=links.filter(b=>$('#'+b.dataset.go).getBoundingClientRect().top<=140).pop()||links[0]
+ const end=scrollY+innerHeight>=document.documentElement.scrollHeight-2&&scrollY>0
+ const selected=end?links.at(-1):current
+ $('nav b').style.transform='translateX('+selected.offsetLeft+'px)'
+ for(const b of links){
+   b.classList.toggle('active',b===selected)
+   if(b===selected)b.setAttribute('aria-current','location')
+   else b.removeAttribute('aria-current')
+ }
 }
 all('[data-go]').forEach(a=>a.onclick=()=>go(a.dataset.go))
 onscroll=highlight;onresize=highlight
-document.onpointermove=e=>{
-let a=e.target.closest('article')
-if(a){let r=a.getBoundingClientRect();a.style.setProperty('--x',e.clientX-r.x+'px');a.style.setProperty('--y',e.clientY-r.y+'px')}
-all('aside button').forEach(b=>{let r=b.getBoundingClientRect(),f=Math.max(0,1-Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)/87);b.style.transform='translateY('+-10*f+'px) scale('+(1+.45*f)+')'})
-}
-all('.magnetic').forEach(b=>{b.onpointermove=e=>{let r=b.getBoundingClientRect();b.style.transform='translate('+(e.clientX-r.x-r.width/2)*.19+'px,'+(e.clientY-r.y-r.height/2)*.3+'px)'};b.onpointerleave=()=>b.style.transform=''})
 function show(html,from){
 origin=from;dialog.className=from?'full':'';box.innerHTML=html;dialog.showModal();dialog.scrollTop=0;icons()
-dialog.animate(from?[pose(),{}]:[{opacity:0,transform:'scale(.92)'},{}],{duration:360,easing:'ease-out'})
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)dialog.animate([{opacity:0,transform:'translateY(6px)'},{}],{duration:160,easing:'ease-out'})
 }
-function pose(){let r=origin.getBoundingClientRect();return {transform:'translate('+(r.left+r.width/2-innerWidth/2)+'px,'+(r.top+r.height/2-innerHeight/2)+'px) scale('+r.width/innerWidth+','+r.height/innerHeight+')',opacity:.45}}
-async function closeBox(){halt();if(origin)await dialog.animate([{},pose()],250).finished;dialog.close();origin=null}
+function closeBox(){halt();dialog.close();origin=null}
 dialog.oncancel=e=>{e.preventDefault();closeBox()}
 dialog.onclick=e=>{if(e.target===dialog&&!origin)closeBox()}
 function details(i,a){let list=rows.filter(x=>!i||x.r===[0,5,4,5][i]);show('<h2>'+names[pool]+' · '+a.innerText.replaceAll('\n',' ')+'</h2>'+(i===3?'<p>所选卡池总抽数 ÷ 五星数量，以下为五星记录。</p>':'')+entries(list),a)}
-function overview(){show('<h2>页面总览</h2><div class="mini">'+['home','pools','logs'].map((id,i)=>'<button onclick="jump('+i+')">'+I(['chart-pie','layers','scroll-text'][i])+['数据总览','卡池分析','抽卡记录'][i]+'<small>'+[rows.length+' 抽', '5 类卡池',names[pool]][i]+'</small></button>').join('')+'</div>',$('main'))
-all('.mini button').forEach((b,i)=>{
-let preview=document.createElement('div');preview.className='preview';preview.inert=true
-let el=[$('.hero'),$('#carousel'),$('#table')][i].cloneNode(true)
-el.removeAttribute('id');el.classList.remove('enter');el.querySelectorAll('button').forEach(n=>n.remove());if(i===1)el.className='deck'
-preview.append(el);b.querySelector('i,svg').replaceWith(preview);el.style.transform='scale('+preview.clientWidth/900+')'
-})
-}
-async function jump(i){await closeBox();go(['home','pools','logs'][i])}
-function help(){show('<h2>使用帮助</h2><p>出金条按已导入的相邻五星计算，绿色少于 40 抽，黄色 40–74 抽，红色 75 抽及以上。仅在限时池记录确认非 UP 时显示歪。称号按全部记录的平均出金抽数划分，仅供娱乐。≤15 抽为一发入魂，超过 15 至 40 抽为欧气满盈，超过 40 至 55 抽为星光眷顾，超过 55 至 70 抽为幸运常伴，超过 70 抽为幸运初探。</p><p>保底进度按官方 2026-12-19 公布的规则估算：限时剧目 100 抽必得限定五星，限时独白 80 抽必得限定五星，仅抽到 UP 五星才重置，歪到常驻五星不清零，同类型限定池共享进度；固定剧目、固定独白 80 抽必得五星，任意五星重置。按已导入记录从新到旧计算，缺少星级或 UP 标记时显示「待核对」，实际以游戏内说明为准。</p><p>点击标题上方的账号标签或「本地数据」可切换、新建、重命名和删除账号；每个账号独立保存记录、UID 与历史版本。</p><p>点击「共享游戏窗口」，选择白银之城。打开破幕记录，取消文字选中，听到提示音后再翻页。完成后点击「停止并核对」，可修改名称、时间、星级和 UP 标记。</p><p>也可以从游戏复制整页记录后按 Ctrl+V，或通过「其他导入」选择文件。</p><p>星级不全时仅展示已确认的数量下限，平均值暂不计算。五星平均抽数为总抽数除以五星数量，包含尚未出金的抽数。点击统计卡查看明细，点击星级筛选记录。</p><p>数据保存在当前浏览器，清理缓存前请导出备份。插画来自 Silver Palace Lab，页面为非官方工具。</p><button class="gold" onclick="importer()">导入数据</button>')}
+function help(){show('<h2>使用帮助</h2><p>出金条按已导入的相邻五星计算，条形越长，间隔抽数越多。仅在限时池记录确认非 UP 时显示歪。称号按全部记录的平均出金抽数划分，仅供娱乐。≤15 抽为一发入魂，超过 15 至 40 抽为欧气满盈，超过 40 至 55 抽为星光眷顾，超过 55 至 70 抽为幸运常伴，超过 70 抽为幸运初探。</p><p>保底进度按官方 2026-12-19 公布的规则估算：限时剧目 100 抽必得限定五星，限时独白 80 抽必得限定五星，仅抽到 UP 五星才重置，歪到常驻五星不清零，同类型限定池共享进度；固定剧目、固定独白 80 抽必得五星，任意五星重置。按已导入记录从新到旧计算，缺少星级或 UP 标记时显示「待核对」，实际以游戏内说明为准。</p><p>点击标题上方的账号标签或「本地数据」可切换、新建、重命名和删除账号；每个账号独立保存记录、UID 与历史版本。</p><p>点击「共享游戏窗口」，选择白银之城。打开破幕记录，取消文字选中，听到提示音后再翻页。完成后点击「停止并核对」，可修改名称、时间、星级和 UP 标记。</p><p>也可以从游戏复制整页记录后按 Ctrl+V，或通过「其他导入」选择文件。</p><p>星级不全时仅展示已确认的数量下限，平均值暂不计算。五星平均抽数为总抽数除以五星数量，包含尚未出金的抽数。点击统计卡查看明细，点击星级筛选记录。</p><p>数据保存在当前浏览器，清理缓存前请导出备份。插画来自 Silver Palace Lab，页面为非官方工具。</p><button class="gold" onclick="importer()">导入数据</button>')}
 
 
 function save(name,data){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
