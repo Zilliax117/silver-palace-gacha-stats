@@ -1,6 +1,6 @@
 ﻿const faces={'灰姑娘':'cinderella','红蔷薇':'red-rose','馨西亚二世':'cynthia2','库拉蒂':'gratia','摩戈':'morgane','雷可司':'rex','汀思黎':'tinsley','绊生':'bunsen','尔阁':'argos','法索':'firtho','阿芙':'alf','边沁':'bentham','咯噔队长':'captain-kaboom','考狄莱':'cordelia','侦探':'detective','菲斯':'feys','格林':'grimm','古科':'gucia','劳伦':'lorin','蓝舌':'skink','梭闪':'susan'}
 const titles=['幸运初探','幸运常伴','星光眷顾','欧气满盈','一发入魂']
-let recentOnly=false,compact=false,trailPool=1
+let recentOnly=false,trailPool=1
 // Official rules (2026-12-19 notice): limited pools reset only on the featured 5★; standard pools reset on any 5★.
 const PITY={1:{limit:100,kind:'up',note:'歪常驻不重置'},2:{limit:80,kind:'up',note:'歪常驻不重置'},3:{limit:80,kind:'five',note:'任意五星重置'},4:{limit:80,kind:'five',note:'任意五星重置'}}
 function pityInfo(pool,data){
@@ -132,47 +132,45 @@ function renderWall(){
  wallDetails=[]
  const chars=list.filter(x=>[1,3,5].includes(x.p)).length
  $('#wallCaption').innerHTML='五星角色 <b>'+chars+'</b>　五星动机 <b>'+(list.length-chars)+'</b>'
- function itemButton(rows,withName){
+ function itemButton(rows){
    const x=rows[0],i=wallDetails.push(rows)-1
    const label=x.n+' · '+names[x.p]+(rows.length>1?' ×'+rows.length:'')
-   return '<button title="'+escapeAttr(label)+'" aria-label="'+escapeAttr(label)+'" onclick="wallInfo('+i+')">'+face(x)+(withName?'<span>'+escapeHTML(x.n)+'</span>':'')+(rows.length>1?'<em>×'+rows.length+'</em>':'')+'</button>'
+   return '<button title="'+escapeAttr(label)+'" aria-label="'+escapeAttr(label)+'" onclick="wallInfo('+i+')">'+face(x)+(rows.length>1?'<em>'+rows.length+'</em>':'')+'</button>'
  }
- function iconsFor(items,withName){
-   if(!compact)return items.map(x=>itemButton([x],withName)).join('')
+function section({key,title,pools}){
    const groups=new Map()
-   for(const x of items){
-     const key=JSON.stringify([x.p,x.n])
-     if(!groups.has(key))groups.set(key,[])
-     groups.get(key).push(x)
+   let count=0
+   for(const x of list){
+     if(!pools.includes(x.p))continue
+     const id=JSON.stringify([x.p,x.n])
+     if(!groups.has(id))groups.set(id,[])
+     groups.get(id).push(x)
+     count++
    }
-   return [...groups.values()].map(rows=>itemButton(rows,withName)).join('')
- }
- function slot(rows,name,kind){
-   return '<div class="pairSlot'+(rows.length?'':' absent')+'"><div class="wallIcons">'+
-    (rows.length?iconsFor(rows,false):'<span class="missingSlot">无记录</span>')+
-    '</div><div class="pairLabel"><small>'+kind+'</small>'+escapeHTML(name)+'</div></div>'
- }
- function section({key,title,pools}){
-   const items=list.filter(x=>pools.includes(x.p))
-   if(!items.length&&key==='debut')return ''
-   const pairs=new Map(),others=[]
-   for(const x of items){
-     const match=key==='limited'&&(x.up||!x.upKnown)&&signaturePairs.find(pair=>pair[x.p-1]===x.n)
-     if(!match){others.push(x);continue}
-     if(!pairs.has(match))pairs.set(match,[[],[]])
-     pairs.get(match)[x.p-1].push(x)
+   if(!count)return ''
+   // Preserve the newest item's position, regardless of which half came first.
+   const paired=new Map()
+   if(key==='limited')for(const [hero,weapon] of signaturePairs){
+     const left=groups.get(JSON.stringify([1,hero]))
+     const right=groups.get(JSON.stringify([2,weapon]))
+     if(!left||!right||![left,right].every(rows=>rows.some(x=>x.up||!x.upKnown)))continue
+     const pair=[left,right]
+     paired.set(left,pair)
+     paired.set(right,pair)
    }
-   const linked=[...pairs].map(([[hero,weapon],[left,right]])=>
-    '<div class="signaturePair">'+slot(left,hero,'UP')+'<span class="linkMark" aria-hidden="true">◇</span>'+slot(right,weapon,'专武')+'</div>').join('')
-   return '<section class="poolGroup" data-group="'+key+'"><h3>'+title+'<small>'+items.length+' 个五星</small></h3>'+
-    (linked?'<div class="pairGrid">'+linked+'</div>':'')+
-    (others.length?'<div class="wallIcons loose">'+iconsFor(others,true)+'</div>':'')+
-    (items.length?'':'<small>暂无五星记录</small>')+'</section>'
+   const shown=new Set(),tiles=[]
+   for(const rows of groups.values()){
+     const pair=paired.get(rows)
+     if(!pair)tiles.push(itemButton(rows))
+     else if(!shown.has(pair)){
+       tiles.push('<div class="signaturePair">'+pair.map(itemButton).join('')+'</div>')
+       shown.add(pair)
+     }
+   }
+   return '<section class="poolGroup" data-group="'+key+'"><h3>'+title+'<small>'+count+' 个五星</small></h3><div class="wallIcons">'+tiles.join('')+'</div></section>'
  }
  $('#wall').innerHTML=list.length?summaryPools.map(section).join(''):'<small>这段时间没有已确认的五星记录</small>'
  all('.viewTabs button').forEach((el,i)=>el.setAttribute('aria-pressed',i===Number(recentOnly)))
- $('#combine').textContent=compact?'逐抽显示':'合并同名'
- $('#combine').setAttribute('aria-pressed',String(compact))
 }
 function wallInfo(i){
  const rows=wallDetails[i]

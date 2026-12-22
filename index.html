@@ -5,9 +5,10 @@
 <main class="wrap" id="home">
 <section class="hero"><div class="art" aria-hidden="true"></div>
 <div class="identity"><i data-lucide="circle-user-round"></i><button id="mode" type="button" onclick="accountMenu()" title="切换账号"></button><span id="dates"></span></div><h1 id="luck"></h1><div id="totals"></div><div id="traits"></div><div class="actions"><button class="gold" onclick="startLive()"><i data-lucide="monitor-up"></i>共享游戏窗口</button><button class="outline" onclick="importer()"><i data-lucide="upload"></i>其他导入</button></div></section><div id="summaryMetrics"></div>
-<section id="pools"><div class="poolReport"><div class="history"><div class="historyHead"><h2>出金记录</h2><div id="trailTabs"></div></div><div id="gradeLegend"></div><div id="trail"></div><div id="trailNote"></div></div>
-<section class="collection"><div class="collectionHead"><h2>抽卡总结</h2><div class="viewTabs"><button onclick="recentOnly=false;renderWall()">全部</button><button onclick="recentOnly=true;renderWall()">近 30 天</button></div><button id="combine" onclick="compact=!compact;renderWall()"></button></div>
+<section id="pools"><div class="poolReport"><section class="collection"><div class="collectionHead"><h2>抽卡总结</h2><div class="viewTabs"><button onclick="recentOnly=false;renderWall()">全部</button><button onclick="recentOnly=true;renderWall()">近 30 天</button></div></div>
 <div id="wallCaption"></div><div id="wall"></div></section>
+<div class="history"><div class="historyHead"><h2>出金记录</h2><div id="trailTabs"></div></div><div id="gradeLegend"></div><div id="trail"></div><div id="trailNote"></div></div>
+
 
 </div><aside class="pityPanel"><h2>保底进度</h2><div id="pity" aria-label="保底进度"></div></aside></section>
 <section id="records"><h2 class="analysisTitle">抽卡统计</h2><div class="scope"><div id="tabs" aria-label="按卡池筛选"></div></div><div id="stats"></div>
