@@ -13,7 +13,8 @@
   await p.evaluate(()=>window.scrollTo(0,0))
   await p.waitForTimeout(120)
   assert.equal(await p.evaluate(()=>document.body.scrollWidth),width)
-  assert.equal(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(12, 16, 21)')
+  assert(await p.evaluate(()=>$('.art').offsetHeight>100))
+  assert.equal(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(243, 243, 247)')
   if(width===390||width===1440)await p.screenshot({path:'small'+width+'.png'})
   for(const go of ['pools','records','home']){
    await p.click('[data-go="'+go+'"]')

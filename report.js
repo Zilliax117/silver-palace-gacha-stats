@@ -68,6 +68,17 @@ function drawHistory(data,p){
  items.push({item:list[start-1],pulls:list.slice(Math.max(0,start-1)),oldest:true})
  return items
 }
+const grades=[
+ {max:40,style:'short',name:'欧',range:'1–39 抽'},
+ {max:75,style:'medium',name:'中规中矩',range:'40–74 抽'},
+ {max:Infinity,style:'long',name:'非',range:'75 抽及以上'}
+]
+function grade(n){return grades.find(g=>n<g.max)}
+function averageMarkup(n){
+ if(!n)return '—'
+ const value=n.toFixed(1)
+ return '<span class="average '+grade(+value).style+'">'+value+'</span>'
+}
 function report(data){
  const five=data.filter(x=>x.r===5)
  const unknown=data.some(x=>!x.r),avg=!unknown&&five.length?data.length/five.length:0
@@ -79,7 +90,7 @@ function report(data){
  const pityTrait=over?names[over.p]+'保底待核对':near?names[near.p]+'距保底 '+near.info.remaining+' 抽':''
  const title=unknown?'破幕记录待补全':!avg?'静候第一颗五星':titles[avg<=15?4:avg<=40?3:avg<=55?2:avg<=70?1:0]
  $('#luck').textContent=title
- $('#totals').innerHTML='总抽卡数 <b>'+data.length+'</b> 抽<span></span>平均出金 <b>'+(avg?avg.toFixed(1):'—')+'</b> 抽'
+ $('#totals').innerHTML='总抽卡数 <b>'+data.length+'</b> 抽<i></i>平均出金 <b>'+averageMarkup(avg)+'</b> 抽'
  $('#traits').innerHTML=['记录覆盖 '+new Set(data.map(x=>x.p)).size+' 个卡池',best?'最快 '+best+' 抽出金':'',pityTrait,up?'已确认 '+up+' 个五星 UP':'',unknown?'有星级待确认':''].filter(Boolean).map(x=>'<span>'+x+'</span>').join('')
  const ratio=!unknown?(five.length/data.length*100).toFixed(2)+'%':'—'
  $('#summaryMetrics').innerHTML=[['五星获取率',ratio],['五星数量',five.length],['四星数量',data.filter(x=>x.r===4).length],['五星 UP 数',up]].map(([label,v],i)=>'<button onclick="summaryInfo('+i+')"><b>'+(unknown&&i>0?'≥ ':'')+v+'</b><small>'+label+'</small></button>').join('')
@@ -130,12 +141,13 @@ function wallInfo(i){
  const total=list.reduce((sum,g)=>sum+g.pulls.length,0)
  $('#trailTabs').innerHTML=names.slice(1,5).map((n,i)=>'<button aria-pressed="'+(trailPool===i+1)+'" onclick="trailPool='+(i+1)+';renderTrail()">'+n+'</button>').join('')
  renderPity()
+ $('#gradeLegend').innerHTML=grades.map(g=>'<span class="'+g.style+'"><b>'+g.name+'</b> '+g.range+'</span>').join('')
  const barMax=Math.max(100,...list.map(x=>x.pulls.length))
  $('#trail').innerHTML=total?list.map(({item,pulls,oldest},i)=>{
     const n=pulls.length,uncertain=pulls.some(x=>!x.r),stamp=item&&trailPool<=2&&item.upKnown&&!item.up
     const label=uncertain?'待核对':(item?'':'已垫 ')+n+' 抽'
-    const cls=uncertain?'uncertain':n<40?'short':n<75?'medium':'long'
-    return '<button class="pullRow" aria-label="'+escapeAttr((item?.n||'当前垫抽')+'，'+label+(stamp?'，歪':item?.up?'，UP':''))+'" onclick="intervalInfo('+i+')">'+(item?face(item):'<span class="face pending">?</span>')+'<span class="runner"><span class="meter '+cls+'" style="width:'+100*n/barMax+'%"></span><span class="barText">'+label+'</span></span><span class="reward">'+(item?escapeHTML(item.n):'当前垫抽')+'</span><span>'+(stamp?'<span class="stamp">歪</span>':item?.up?'<span class="upTag">UP</span>':'')+'</span></button>'
+    const cls=uncertain?'uncertain':!item?'ongoing':grade(n).style
+    return '<button class="pullRow '+cls+'" aria-label="'+escapeAttr((item?.n||'当前垫抽')+'，'+label+(item&&!uncertain?'，'+grade(n).name:'')+(stamp?'，歪':item?.up?'，UP':''))+'" onclick="intervalInfo('+i+')">'+(item?face(item):'<span class="face pending">···</span>')+'<span class="runner"><span class="track"><span class="meter '+cls+'" style="width:'+100*n/barMax+'%"></span></span><span class="barText">'+label+'</span></span><span class="reward">'+(item?escapeHTML(item.n):'当前垫抽')+'</span><span>'+(stamp?'<span class="stamp">歪</span>':item?.up?'<span class="upTag">UP</span>':'')+'</span></button>'
  }).join(''):'<p class="empty">该卡池暂无记录</p>'
  $('#trailNote').textContent=total?'共 '+total+' 抽 · 由新到旧 · 按已导入记录计算，缺页会影响结果':''
  const tab=$('#trailTabs [aria-pressed=true]')

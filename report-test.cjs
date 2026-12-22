@@ -42,6 +42,18 @@ try{
  await p.evaluate(()=>{source=[{n:'测试',p:5,t:'2026-12-20 00:00:00',r:5}];render()})
  assert.equal(await p.locator('#trailTabs [aria-pressed=true]').count(),1)
  assert.equal(await p.locator('#table .entry:not(.columnNames)').count(),1)
+ assert.deepEqual(await p.evaluate(()=>{
+   trailPool=1
+   source=[39,40,74,75].flatMap(n=>Array.from({length:n},(_,i)=>({r:i?3:5,n:'测试',p:1})))
+   renderTrail()
+   return all('.pullRow').map(row=>[row.querySelector('.barText').textContent,getComputedStyle(row.querySelector('.meter')).backgroundColor,getComputedStyle(row.querySelector('.barText')).color])
+ }),[
+   ['已垫 0 抽','rgba(0, 0, 0, 0)','rgb(112, 110, 131)'],
+   ['39 抽','rgb(33, 188, 132)','rgb(8, 121, 78)'],
+   ['40 抽','rgb(245, 193, 43)','rgb(147, 98, 0)'],
+   ['74 抽','rgb(245, 193, 43)','rgb(147, 98, 0)'],
+   ['75 抽','rgb(239, 98, 101)','rgb(193, 48, 58)']
+ ])
  assert.deepEqual(errors,[]);console.log('Report, portraits, intervals, UP status, filters, missing data and layout OK')
 }finally{await b.close()}
 })()
